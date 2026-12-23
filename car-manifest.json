@@ -1,0 +1,18 @@
+{
+  "id": "./car.html",
+  "name": "車輛收支",
+  "short_name": "車輛收支",
+  "description": "汽車＋機車 存款餘額與待扣花費",
+  "start_url": "./car.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f2e2b",
+  "theme_color": "#0f2e2b",
+  "lang": "zh-TW",
+  "icons": [
+    { "src": "car-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "car-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ],
+  "categories": ["finance", "utilities"]
+}

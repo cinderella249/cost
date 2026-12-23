@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="車輛收支">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0f2e2b">
+<link rel="manifest" href="car-manifest.json">
+<link rel="apple-touch-icon" href="car-192.png">
+<title>車輛收支</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --teal:#1D9E75; --teal-lt:#E1F5EE; --teal-dk:#085041;
+  --amber:#BA7517; --amber-lt:#FAEEDA;
+  --purple:#534AB7; --purple-lt:#EEEDFE;
+  --red:#A32D2D; --red-lt:#FCEBEB;
+  --green:#3B6D11; --green-lt:#EAF3DE;
+  --ink:#0f2e2b; --muted:#6b7280; --border:#e5e7eb; --bg:#f4f3f0; --white:#fff;
+  --safe-top:env(safe-area-inset-top,0px); --safe-bot:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overflow:hidden;font-family:'Noto Sans TC',sans-serif;background:var(--ink);}
+.app{display:flex;flex-direction:column;height:100dvh;background:var(--bg);}
+.status-bar{background:var(--ink);height:var(--safe-top);flex-shrink:0;}
+.header{background:var(--ink);padding:14px 18px 16px;flex-shrink:0;display:flex;align-items:flex-end;justify-content:space-between;}
+.header-sub{font-size:11px;color:rgba(255,255,255,.4);font-family:'DM Mono',monospace;letter-spacing:1px;margin-bottom:2px;}
+.header-title{font-size:22px;font-weight:700;color:#fff;}
+.refresh{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:20px;color:rgba(255,255,255,.85);font-size:12px;padding:7px 13px;font-family:'DM Mono',monospace;cursor:pointer;-webkit-appearance:none;}
+.refresh:active{background:rgba(255,255,255,.18);}
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 14px calc(18px + var(--safe-bot));}
+
+/* 總覽 */
+.hero{background:linear-gradient(135deg,var(--teal-dk),var(--teal));border-radius:20px;padding:18px 18px 16px;color:#fff;margin-bottom:10px;}
+.hero-label{font-size:11px;letter-spacing:1.5px;opacity:.8;font-family:'DM Mono',monospace;}
+.hero-amt{font-family:'DM Mono',monospace;font-size:34px;font-weight:500;margin:4px 0 2px;letter-spacing:-1px;}
+.hero-sub{font-size:12px;opacity:.8;}
+.hero.neg{background:linear-gradient(135deg,#6e1d1d,var(--red));}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+.mini{border-radius:16px;padding:12px 14px;border:1px solid var(--border);background:var(--white);}
+.mini-label{font-size:10px;font-weight:700;letter-spacing:1.2px;color:var(--muted);font-family:'DM Mono',monospace;}
+.mini-amt{font-family:'DM Mono',monospace;font-size:20px;font-weight:500;margin:3px 0 1px;}
+.mini-sub{font-size:11px;color:var(--muted);}
+.mini.pending{background:var(--amber-lt);border-color:#EBCB9B;} .mini.pending .mini-amt{color:var(--amber);}
+.mini.est{background:var(--purple-lt);border-color:#C5C3F0;} .mini.est .mini-amt{color:var(--purple);}
+.mini.est.neg{background:var(--red-lt);border-color:#E9B4B4;} .mini.est.neg .mini-amt{color:var(--red);}
+.updated{font-size:11px;color:var(--muted);text-align:right;margin:-6px 2px 12px;font-family:'DM Mono',monospace;}
+.err{background:#fff7ed;border:1px solid #fdba74;color:#9a3412;border-radius:14px;padding:10px 12px;font-size:12.5px;line-height:1.6;margin-bottom:12px;display:none;}
+
+
+/* 清單 */
+.sec-title{display:flex;justify-content:space-between;align-items:baseline;margin:6px 2px 8px;}
+.sec-title b{font-size:11px;letter-spacing:1.5px;color:var(--muted);font-family:'DM Mono',monospace;}
+.sec-title i{font-style:normal;font-size:12px;color:var(--amber);font-family:'DM Mono',monospace;}
+.list{background:var(--white);border:1px solid var(--border);border-radius:18px;overflow:hidden;margin-bottom:14px;}
+.empty{padding:16px;text-align:center;color:var(--muted);font-size:13px;}
+.row{display:flex;align-items:center;gap:10px;padding:11px 14px;border-top:1px solid var(--border);}
+.row:first-child{border-top:none;}
+.dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.info{flex:1;min-width:0;}
+.meta{font-size:11px;color:var(--muted);margin-bottom:1px;}
+.name{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.amt{font-family:'DM Mono',monospace;font-size:14px;font-weight:500;flex-shrink:0;text-align:right;}
+.amt small{display:block;font-family:'Noto Sans TC';font-size:10px;color:var(--muted);font-weight:400;}
+.note{font-size:12px;color:var(--muted);line-height:1.6;margin:-2px 2px 8px;}
+.toast{position:fixed;bottom:calc(24px + var(--safe-bot));left:50%;transform:translateX(-50%) translateY(14px);background:var(--ink);color:#fff;padding:11px 22px;border-radius:100px;font-size:14px;font-weight:500;opacity:0;transition:.22s;z-index:99;white-space:nowrap;pointer-events:none;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);} .toast.ok{background:var(--teal);} .toast.bad{background:#dc2626;}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="status-bar"></div>
+  <div class="header">
+    <div><div class="header-sub">車輛基金</div><div class="header-title">車輛收支 🚗</div></div>
+    <button class="refresh" id="refreshBtn" onclick="loadStatus(true)">↻ 更新</button>
+  </div>
+
+  <div class="scroll">
+    <div class="err" id="err"></div>
+
+    <div class="hero" id="hero">
+      <div class="hero-label">目前存款餘額</div>
+      <div class="hero-amt" id="balance">—</div>
+      <div class="hero-sub" id="balanceSub">讀取中…</div>
+    </div>
+    <div class="grid2">
+      <div class="mini pending">
+        <div class="mini-label">待扣花費</div>
+        <div class="mini-amt" id="pending">—</div>
+        <div class="mini-sub" id="pendingSub">&nbsp;</div>
+      </div>
+      <div class="mini est" id="estBox">
+        <div class="mini-label">待扣後預估餘額</div>
+        <div class="mini-amt" id="estimate">—</div>
+        <div class="mini-sub">餘額 − 待扣花費</div>
+      </div>
+    </div>
+    <div class="updated" id="updated"></div>
+
+    <!-- 待扣清單 -->
+    <div class="sec-title"><b>待扣項目</b><i id="pendingTotal"></i></div>
+    <div class="note">花費通報記的「現金・車-汽車／車-機車」會自動出現在這裡。實際扣款後，到試算表「車輛收支」把該列「狀態」改成「已扣」。</div>
+    <div class="list" id="pendingList"><div class="empty">讀取中…</div></div>
+
+    <!-- 最近記錄 -->
+    <div class="sec-title"><b>最近記錄</b></div>
+    <div class="list" id="recentList"><div class="empty">讀取中…</div></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby0YwBQrz0OfqxyH_xqXzrPK1wO1rkOvDEsxARhaCxOcMgg1rZSQ86ZkWbltYwYd3Zc/exec';
+const $ = id => document.getElementById(id);
+const fmt = n => 'NT$' + Math.round(Number(n) || 0).toLocaleString();
+(function init() {
+  loadStatus();
+  // 回到 App 或每 60 秒自動更新
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) loadStatus(); });
+  setInterval(() => { if (!document.hidden) loadStatus(); }, 60000);
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+})();
+
+// ── 讀取狀態（先 fetch，失敗再用 JSONP）──
+function jsonp(url) {
+  return new Promise((resolve, reject) => {
+    const cb = 'cb' + Date.now(), s = document.createElement('script');
+    const timer = setTimeout(() => { cleanup(); reject(new Error('timeout')); }, 15000);
+    function cleanup() { clearTimeout(timer); delete window[cb]; s.remove(); }
+    window[cb] = d => { cleanup(); resolve(d); };
+    s.onerror = () => { cleanup(); reject(new Error('script error')); };
+    s.src = `${url}&callback=${cb}`; document.head.appendChild(s);
+  });
+}
+async function fetchStatus() {
+  const url = APPS_SCRIPT_URL + '?action=car';
+  try {
+    const r = await fetch(url, { cache: 'no-store' });
+    return await r.json();
+  } catch (e) {
+    return await jsonp(url);
+  }
+}
+async function loadStatus(manual) {
+  $('refreshBtn').textContent = '更新中…';
+  try {
+    const d = await fetchStatus();
+    if (!d || !d.ok) throw new Error((d && d.msg) || '讀取失敗');
+    render(d); $('err').style.display = 'none';
+    if (manual) toast('已更新', 'ok');
+  } catch (e) {
+    $('err').style.display = 'block';
+    $('err').textContent = '⚠️ 無法讀取車輛資料：請確認 Apps Script 已更新為 v13 並「部署新版本」，且「車輛收支」分頁已建立。（' + e.message + '）';
+    $('balanceSub').textContent = '讀取失敗';
+  }
+  $('refreshBtn').textContent = '↻ 更新';
+}
+
+function render(d) {
+  $('balance').textContent = fmt(d.balance);
+  $('hero').className = 'hero' + (d.balance < 0 ? ' neg' : '');
+  $('balanceSub').textContent = `存入 ${fmt(d.deposits)}　已扣 ${fmt(d.settled)}` + (d.carry ? `　上年結轉 ${fmt(d.carry)}` : '');
+  $('pending').textContent = fmt(d.pending);
+  $('pendingSub').textContent = `汽車 ${fmt(d.pendingCar)}・機車 ${fmt(d.pendingMoto)}`;
+  $('estimate').textContent = fmt(d.estimate);
+  $('estBox').className = 'mini est' + (d.estimate < 0 ? ' neg' : '');
+  $('updated').textContent = '更新於 ' + d.updated;
+  $('pendingTotal').textContent = d.pending ? '合計 ' + fmt(d.pending) : '';
+
+  // 待扣清單
+  const pl = $('pendingList'); pl.innerHTML = '';
+  if (!d.pendingList.length) pl.innerHTML = '<div class="empty">目前沒有待扣花費 🎉</div>';
+  d.pendingList.forEach(r => {
+    const row = document.createElement('div'); row.className = 'row';
+    const dot = document.createElement('div'); dot.className = 'dot'; dot.style.background = '#BA7517';
+    const info = document.createElement('div'); info.className = 'info';
+    const meta = document.createElement('div'); meta.className = 'meta'; meta.textContent = [r.date, r.cat, r.source].filter(Boolean).join('・');
+    const name = document.createElement('div'); name.className = 'name'; name.textContent = r.item + (r.note ? ' — ' + r.note : '');
+    info.append(meta, name);
+    const amt = document.createElement('div'); amt.className = 'amt'; amt.textContent = fmt(r.out);
+    row.append(dot, info, amt);
+    pl.appendChild(row);
+  });
+
+  // 最近記錄
+  const rl = $('recentList'); rl.innerHTML = '';
+  if (!d.recent.length) rl.innerHTML = '<div class="empty">尚無記錄</div>';
+  d.recent.forEach(r => {
+    const isIn = r.inn > 0;
+    const row = document.createElement('div'); row.className = 'row';
+    const dot = document.createElement('div'); dot.className = 'dot'; dot.style.background = isIn ? '#3B6D11' : (r.status === '待扣' ? '#BA7517' : '#A32D2D');
+    const info = document.createElement('div'); info.className = 'info';
+    const meta = document.createElement('div'); meta.className = 'meta'; meta.textContent = [r.date, r.cat, r.source].filter(Boolean).join('・');
+    const name = document.createElement('div'); name.className = 'name'; name.textContent = r.item + (r.note ? ' — ' + r.note : '');
+    info.append(meta, name);
+    const amt = document.createElement('div'); amt.className = 'amt';
+    amt.style.color = isIn ? '#3B6D11' : '#A32D2D';
+    amt.textContent = (isIn ? '+' : '−') + fmt(isIn ? r.inn : r.out);
+    if (!isIn) { const sm = document.createElement('small'); sm.textContent = r.status || '已扣'; amt.appendChild(sm); }
+    row.append(dot, info, amt);
+    rl.appendChild(row);
+  });
+}
+
+function toast(msg, type) {
+  const t = $('toast'); t.textContent = msg; t.className = 'toast ' + (type || '') + ' show';
+  setTimeout(() => { t.className = 'toast ' + (type || ''); }, 2400);
+}
+</script>
+</body>
+</html>
